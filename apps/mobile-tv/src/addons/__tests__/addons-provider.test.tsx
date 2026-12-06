@@ -685,3 +685,42 @@ test('bounds concurrent restored provider hydration', async () => {
     records.map((item) => item.installed.addonId),
   );
 });
+
+test('shows synchronized providers before manifest hydration finishes', async () => {
+  const synchronized: AddonStateRecord = {
+    ...record(),
+    descriptor: undefined,
+  };
+  const coordinator = {
+    load: jest.fn(async () => ({
+      records: [synchronized],
+      syncStatus: 'synced' as const,
+      error: null,
+    })),
+    push: jest.fn(),
+    remove: jest.fn(),
+  };
+  const service = {
+    hydrate: jest.fn(() => new Promise<AddonStateRecord>(() => undefined)),
+    inspectManifest: jest.fn(),
+    install: jest.fn(),
+    configure: jest.fn(),
+    setEnabled: jest.fn(),
+    move: jest.fn(),
+    remove: jest.fn(),
+  };
+  const secrets = { get: jest.fn(async () => null) };
+
+  render(
+    <AddonsProvider userId="user-1" coordinator={coordinator} service={service} secrets={secrets}>
+      <Probe />
+    </AddonsProvider>,
+  );
+
+  // A manifest fetch that never settles must not hide the provider that the
+  // account already synchronized.
+  await waitFor(() => {
+    expect(screen.getByTestId('addons-probe').props.children)
+      .toBe('true:synced:org.example.one');
+  });
+});

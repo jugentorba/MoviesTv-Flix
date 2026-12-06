@@ -202,13 +202,17 @@ export function AddonsProvider({
   const visibleSyncStatus = identityLoaded ? syncStatus : 'local';
   const visibleError = identityLoaded ? error : null;
 
-  const loadSnapshot = useCallback(async () => {
-    const snapshot = await coordinator.load(userId);
-    return {
-      ...snapshot,
-      records: await hydrateRestoredRecords(snapshot.records, service),
-    };
-  }, [coordinator, service, userId]);
+  // Show synchronized metadata first. Hydration fetches each provider's
+  // manifest; a slow or unreachable provider must not leave the list empty
+  // after sign-in, which is what a fresh device used to see.
+  const loadSnapshot = useCallback(
+    () => coordinator.load(userId),
+    [coordinator, userId],
+  );
+  const hydrateRecords = useCallback(
+    (records: AddonStateRecord[]) => hydrateRestoredRecords(records, service),
+    [service],
+  );
 
   const refresh = useCallback(() => {
     const generation = renderGeneration;
@@ -224,8 +228,12 @@ export function AddonsProvider({
       setError(snapshot.error);
       loadedGenerationRef.current = generation;
       setReady(true);
+
+      const hydrated = await hydrateRecords(snapshot.records).catch(() => snapshot.records);
+      if (generation !== identityGenerationRef.current) return;
+      setInstalled(hydrated);
     });
-  }, [loadSnapshot, renderGeneration]);
+  }, [hydrateRecords, loadSnapshot, renderGeneration]);
 
   useEffect(() => {
     const generation = identityGenerationRef.current;
@@ -234,7 +242,7 @@ export function AddonsProvider({
     setReady(false);
     setSyncStatus('local');
     setError(null);
-    void loadSnapshot().then((snapshot) => {
+    void loadSnapshot().then(async (snapshot) => {
       if (
         !active
         || generation !== identityGenerationRef.current
@@ -244,6 +252,13 @@ export function AddonsProvider({
       setError(snapshot.error);
       loadedGenerationRef.current = generation;
       setReady(true);
+
+      const hydrated = await hydrateRecords(snapshot.records).catch(() => snapshot.records);
+      if (
+        !active
+        || generation !== identityGenerationRef.current
+      ) return;
+      setInstalled(hydrated);
     }).catch((cause) => {
       if (
         !active
@@ -261,7 +276,7 @@ export function AddonsProvider({
       setReady(true);
     });
     return () => { active = false; };
-  }, [loadSnapshot, renderGeneration]);
+  }, [hydrateRecords, loadSnapshot, renderGeneration]);
 
   const pushRecord = useCallback(async (
     record: AddonStateRecord,
