@@ -9,9 +9,9 @@ new proof.
 ## Snapshot
 
 - Audit date: **2026-11-22**
-- Latest release: **v0.7.5**, all three assets: iOS IPA (31.0 MB), Android APK
-  (84.1 MB, versionCode 20261162) and the macOS DMG (6.2 MB). Adds the account
-  hardening (password rule, verified change, sign-out everywhere, masked address).
+- Latest release: **v0.7.6**, all three assets: iOS IPA (31.0 MB), Android APK
+  (84.1 MB, versionCode 20261163) and the macOS DMG (6.2 MB). Fixes the empty
+  provider list after sign-in: synchronized metadata renders before hydration.
 - **The repository is public** (since 2026-11-23). The public tree is a clean
   snapshot: the pre-0.7.3 history lives in the private `MoviesTv-Flix-archive`
   repository, and the preview signing keystore is not published. Anonymous
@@ -23,17 +23,18 @@ new proof.
   and measured: first paint **2,599–2,626 ms**, down from 12,356 ms, with the
   Home header no longer overlapping the first row (`headerBottom 46`,
   `titleTop 76`).
-- **macOS self-update — Verified now (device)**: with 0.7.4 installed, running
-  `--install-update` against the published **0.7.5** DMG downloaded it, replaced
-  `/Applications/MoviesTv-Flix.app` and relaunched; the bundle then read **0.7.5**
-  — a real version change, not a reinstall of the same build.
-- **macOS 0.7.5 — Verified now (device)**: installed at `/Applications/MoviesTv-Flix.app`,
+- **macOS self-update — Verified now (device)**: 0.7.5 installed, then
+  `--install-update` against the published **0.7.6** DMG downloaded, replaced
+  `/Applications/MoviesTv-Flix.app` and relaunched; the bundle read **0.7.6**
+  afterwards. Second real version change through the in-app updater.
+- **macOS 0.7.6 — Verified now (device)**: installed at `/Applications/MoviesTv-Flix.app`,
   bundles its own web export, signed in against the live backend and listed the
   four providers synced from the phone plus Continue Watching progress
   ("The Odyssey, 7% · 12 min"). First paint 2,599–2,626 ms after the font-gate
   fix. Playing a real provider stream is still untested on this build.
-- **iPhone 17 Pro Max — Verified now (device)**: 0.7.5 (build 20261162) installed
-  over `devicectl` under `app.grape2354.valley804`
+- **iPhone 17 Pro Max — 0.7.5 installed; 0.7.6 pending.** `devicectl` returned
+  `CoreDeviceError 4000` (device unreachable); the signed 0.7.6 IPA is in
+  `~/Downloads` and installs once the phone is reachable
   over `devicectl` and launched (`MoviesTvFlix` process running) on 2026-11-22.
   It is signed with the distribution certificate in the login keychain and the
   only Ad Hoc profile available, which names `app.grape2354.valley804`; it
@@ -514,6 +515,13 @@ local merge of `main` into the branch, not on a device.
    current DMG is ad-hoc signed and needs right-click → Open.
 
 ## Session log
+
+### 2026-12-06 (0.7.6: providers visible after sign-in)
+- Synced provider metadata now renders before manifest hydration; a provider
+  whose manifest never settles can no longer hide the list. Regression test added.
+- Rebuilt from a fresh clone after the iCloud move; iOS needed a path without
+  spaces (React Native's prebuilt pod script breaks on spaces in the checkout).
+- macOS auto-updated 0.7.5 → 0.7.6 from the release DMG and reads 0.7.6.
 
 ### 2026-11-23 (0.7.5 shipped, updater proven)
 - Password rule 8–72 with a letter and a number; change requires the current
